@@ -1,0 +1,268 @@
+import Medusa from "@medusajs/js-sdk";
+
+// Initialize Medusa client
+const MEDUSA_BACKEND_URL = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000";
+const PUBLISHABLE_API_KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || "";
+const SALES_CHANNEL_ID = process.env.NEXT_PUBLIC_MEDUSA_SALES_CHANNEL_ID || "";
+
+export const sdk = new Medusa({
+  baseUrl: MEDUSA_BACKEND_URL,
+  debug: process.env.NODE_ENV === "development",
+  publishableKey: PUBLISHABLE_API_KEY,
+});
+
+// Region helper - get default region
+export async function getRegion(countryCode: string = "gb") {
+  try {
+    const { regions } = await sdk.store.region.list();
+    
+    // Find region by country code
+    const region = regions?.find((r) =>
+      r.countries?.some((c) => c.iso_2?.toLowerCase() === countryCode.toLowerCase())
+    );
+    
+    return region || regions?.[0];
+  } catch (error) {
+    console.error("Error fetching region:", error);
+    return null;
+  }
+}
+
+// Products
+export async function getProducts(regionId?: string, limit: number = 100) {
+  try {
+    const { products, count } = await sdk.store.product.list({
+      limit,
+      region_id: regionId,
+      fields: "*variants.calculated_price,*categories,*images",
+    });
+    return { products, count };
+  } catch (error) {
+    console.error("Error fetching products:", error);
+    return { products: [], count: 0 };
+  }
+}
+
+export async function getProductByHandle(handle: string, regionId?: string) {
+  try {
+    const { products } = await sdk.store.product.list({
+      handle,
+      region_id: regionId,
+      // Include *variants.images to get variant-specific images for gallery switching
+      fields: "*variants.calculated_price,*variants.options,*variants.images,*images,*categories,*tags",
+    });
+    return products?.[0] || null;
+  } catch (error) {
+    console.error("Error fetching product:", error);
+    return null;
+  }
+}
+
+export async function getProductById(id: string, regionId?: string) {
+  try {
+    const { product } = await sdk.store.product.retrieve(id, {
+      region_id: regionId,
+      // Include *variants.images to get variant-specific images
+      fields: "*variants.calculated_price,*variants.options,*variants.images,*images,*categories,*tags",
+    });
+    return product;
+  } catch (error) {
+    console.error("Error fetching product by ID:", error);
+    return null;
+  }
+}
+
+// Product Categories
+export async function getCategories() {
+  try {
+    const { product_categories } = await sdk.store.category.list({
+      include_descendants_tree: true,
+    });
+    return product_categories || [];
+  } catch (error) {
+    console.error("Error fetching categories:", error);
+    return [];
+  }
+}
+
+export async function getProductsByCategory(categoryId: string, regionId?: string) {
+  try {
+    const { products } = await sdk.store.product.list({
+      category_id: [categoryId],
+      region_id: regionId,
+      fields: "*variants.calculated_price,*images,*categories",
+    });
+    return products || [];
+  } catch (error) {
+    console.error("Error fetching products by category:", error);
+    return [];
+  }
+}
+
+// Collections
+export async function getCollections() {
+  try {
+    const { collections } = await sdk.store.collection.list();
+    return collections || [];
+  } catch (error) {
+    console.error("Error fetching collections:", error);
+    return [];
+  }
+}
+
+export async function getProductsByCollection(collectionId: string, regionId?: string) {
+  try {
+    const { products } = await sdk.store.product.list({
+      collection_id: [collectionId],
+      region_id: regionId,
+      fields: "*variants.calculated_price,*images,*categories",
+    });
+    return products || [];
+  } catch (error) {
+    console.error("Error fetching products by collection:", error);
+    return [];
+  }
+}
+
+// Cart Operations
+// Fields needed to get line item thumbnails and product info
+const CART_FIELDS = "+items,+items.variant,+items.product,+items.product.images,+items.thumbnail";
+
+export async function createCart(regionId: string) {
+  try {
+    const { cart } = await sdk.store.cart.create({
+      region_id: regionId,
+      sales_channel_id: SALES_CHANNEL_ID || undefined,
+    });
+    return cart;
+  } catch (error) {
+    console.error("Error creating cart:", error);
+    return null;
+  }
+}
+
+export async function getCart(cartId: string) {
+  try {
+    const { cart } = await sdk.store.cart.retrieve(cartId, {
+      fields: CART_FIELDS,
+    });
+    return cart;
+  } catch (error) {
+    console.error("Error fetching cart:", error);
+    return null;
+  }
+}
+
+export async function addToCart(cartId: string, variantId: string, quantity: number = 1) {
+  try {
+    const { cart } = await sdk.store.cart.createLineItem(cartId, {
+      variant_id: variantId,
+      quantity,
+    }, {}, {
+      fields: CART_FIELDS,
+    });
+    return cart;
+  } catch (error) {
+    console.error("Error adding to cart:", error);
+    return null;
+  }
+}
+
+export async function updateCartItem(cartId: string, lineItemId: string, quantity: number) {
+  try {
+    const { cart } = await sdk.store.cart.updateLineItem(cartId, lineItemId, {
+      quantity,
+    }, {}, {
+      fields: CART_FIELDS,
+    });
+    return cart;
+  } catch (error) {
+    console.error("Error updating cart item:", error);
+    return null;
+  }
+}
+
+export async function removeFromCart(cartId: string, lineItemId: string) {
+  try {
+    const { parent: cart } = await sdk.store.cart.deleteLineItem(cartId, lineItemId, {}, {
+      fields: CART_FIELDS,
+    });
+    return cart;
+  } catch (error) {
+    console.error("Error removing from cart:", error);
+    return null;
+  }
+}
+
+// Customer Auth
+export async function login(email: string, password: string) {
+  try {
+    const token = await sdk.auth.login("customer", "emailpass", {
+      email,
+      password,
+    });
+    return token;
+  } catch (error) {
+    console.error("Error logging in:", error);
+    return null;
+  }
+}
+
+export async function register(email: string, password: string, firstName: string, lastName: string) {
+  try {
+    // First create the auth identity
+    const token = await sdk.auth.register("customer", "emailpass", {
+      email,
+      password,
+    });
+    
+    // Then create the customer
+    const { customer } = await sdk.store.customer.create({
+      email,
+      first_name: firstName,
+      last_name: lastName,
+    });
+    
+    return { token, customer };
+  } catch (error) {
+    console.error("Error registering:", error);
+    return null;
+  }
+}
+
+export async function getCustomer() {
+  try {
+    const { customer } = await sdk.store.customer.retrieve();
+    return customer;
+  } catch (error) {
+    console.error("Error fetching customer:", error);
+    return null;
+  }
+}
+
+// Search
+export async function searchProducts(query: string, regionId?: string) {
+  try {
+    const { products } = await sdk.store.product.list({
+      q: query,
+      region_id: regionId,
+      fields: "*variants.calculated_price,*images,*categories",
+    });
+    return products || [];
+  } catch (error) {
+    console.error("Error searching products:", error);
+    return [];
+  }
+}
+
+// Format price helper
+export function formatPrice(amount: number | null | undefined, currencyCode: string = "GBP") {
+  if (amount === null || amount === undefined) return "N/A";
+  
+  return new Intl.NumberFormat("en-GB", {
+    style: "currency",
+    currency: currencyCode,
+  }).format(amount / 100); // Medusa stores prices in cents
+}
+
+export default sdk;
