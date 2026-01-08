@@ -16,6 +16,7 @@ interface ProductImage {
 interface ProductGalleryProps {
   images: ProductImage[];
   title: string;
+  thumbnail?: string | null;  // 商品级别缩略图作为最终回退
   selectedVariant?: StoreProductVariant | null;
   isBestSeller?: boolean;
   isNew?: boolean;
@@ -26,6 +27,7 @@ interface ProductGalleryProps {
 export default function ProductGallery({ 
   images, 
   title,
+  thumbnail,
   selectedVariant,
   isBestSeller,
   isNew,
@@ -39,41 +41,39 @@ export default function ProductGallery({
   const [isTransitioning, setIsTransitioning] = useState(false);
 
   /**
-   * Get the images to display based on priority:
-   * 1. If variant has images, use variant images
-   * 2. Otherwise, fall back to product images
+   * 图片获取优先级（与后端 API 数据结构对齐）：
+   * 
+   * 根据 API_DOCUMENTATION.md，后端数据结构如下：
+   * - variant.images: 变体专属图片数组 [{ id, url }]（用于SKU切换时显示对应图片）
+   * - product.images: 商品图片数组 [{ id, url }]
+   * - product.thumbnail: 商品缩略图 URL
+   * 
+   * 图片获取优先级：
+   * 1. 首选：变体专属图片 (variant.images) - 切换SKU时显示对应变体图片
+   * 2. 次选：商品图片数组 (product.images) - 变体无图片时回退
+   * 3. 再次：商品缩略图 (product.thumbnail) - 无图片数组时回退
+   * 4. 最后：占位图
    */
   const displayImages = useMemo(() => {
-    // Debug: Log the selectedVariant to see its structure
-    if (selectedVariant) {
-      console.log('Selected Variant:', selectedVariant);
-      console.log('Variant images:', (selectedVariant as any)?.images);
-      console.log('Variant thumbnail:', (selectedVariant as any)?.thumbnail);
-    }
-    
-    // Check if selected variant has its own images array
+    // 优先级1：变体专属图片 (variant.images)
     const variantImages = (selectedVariant as any)?.images;
     if (variantImages && Array.isArray(variantImages) && variantImages.length > 0) {
-      console.log('Using variant images:', variantImages);
       return variantImages;
     }
     
-    // Check if variant has a thumbnail - create a single-image array from it
-    const variantThumbnail = (selectedVariant as any)?.thumbnail;
-    if (variantThumbnail) {
-      console.log('Using variant thumbnail:', variantThumbnail);
-      return [{ url: variantThumbnail }];
-    }
-    
-    // Fall back to product images
+    // 优先级2：商品图片数组 (product.images)
     if (images && images.length > 0) {
-      console.log('Using product images:', images);
       return images;
     }
     
-    // Default placeholder
+    // 优先级3：商品缩略图 (product.thumbnail)
+    if (thumbnail) {
+      return [{ url: thumbnail }];
+    }
+    
+    // 优先级4：占位图
     return [{ url: PLACEHOLDER_IMAGE }];
-  }, [selectedVariant, images]);
+  }, [selectedVariant, images, thumbnail]);
 
   // Reset to first image when variant changes, with smooth transition
   useEffect(() => {

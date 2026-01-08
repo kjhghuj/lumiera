@@ -14,6 +14,7 @@ interface ProductImage {
 interface ProductClientProps {
   product: StoreProduct;
   images: ProductImage[];
+  thumbnail?: string | null;  // 商品级别缩略图
   category?: StoreProductCategory | null;
   regionId?: string;
   currencyCode: string;
@@ -28,6 +29,7 @@ interface ProductClientProps {
 export default function ProductClient({
   product,
   images,
+  thumbnail,
   category,
   regionId,
   currencyCode,
@@ -48,9 +50,10 @@ export default function ProductClient({
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-16">
-      {/* Image Gallery - receives selected variant for image switching */}
+      {/* Image Gallery - 支持变体图片切换，切换SKU时显示对应变体图片 */}
       <ProductGallery
         images={images}
+        thumbnail={thumbnail}
         title={product.title || "Product"}
         selectedVariant={selectedVariant}
         isBestSeller={isBestSeller}

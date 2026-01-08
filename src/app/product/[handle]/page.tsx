@@ -64,6 +64,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
   }
 
   const images = product.images || [];
+  const thumbnail = product.thumbnail;  // 商品级别缩略图作为回退
   const category = product.categories?.[0];
   const price = product.variants?.[0]?.calculated_price?.calculated_amount;
   const originalPrice = product.variants?.[0]?.calculated_price?.original_amount;
@@ -111,10 +112,11 @@ export default async function ProductPage({ params }: ProductPageProps) {
           </ol>
         </nav>
 
-        {/* Product Content - Client Component for variant image switching */}
+        {/* Product Content - Client Component */}
         <ProductClient
           product={product}
           images={images}
+          thumbnail={thumbnail}
           category={category}
           regionId={region?.id}
           currencyCode={currencyCode}
