@@ -59,6 +59,12 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const region = await getRegion("gb");
   const product = await getProductByHandle(handle, region?.id);
 
+  // Debug log to see API response
+  if (product && handle === 'the-duo') {
+    console.log(`[Server] Product Data for ${handle}:`);
+    console.log(JSON.stringify(product, null, 2));
+  }
+
   if (!product) {
     notFound();
   }
@@ -69,11 +75,11 @@ export default async function ProductPage({ params }: ProductPageProps) {
   const price = product.variants?.[0]?.calculated_price?.calculated_amount;
   const originalPrice = product.variants?.[0]?.calculated_price?.original_amount;
   const currencyCode = region?.currency_code?.toUpperCase() || "GBP";
-  
+
   // Determine if product is on sale
   const isOnSale = !!(originalPrice && price && originalPrice > price);
-  const discountPercentage = isOnSale 
-    ? Math.round(((originalPrice - price) / originalPrice) * 100) 
+  const discountPercentage = isOnSale
+    ? Math.round(((originalPrice - price) / originalPrice) * 100)
     : 0;
 
   // Check for product tags/badges
@@ -98,8 +104,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
               <>
                 <li>/</li>
                 <li>
-                  <a 
-                    href={`/shop?category=${category.handle}`} 
+                  <a
+                    href={`/shop?category=${category.handle}`}
                     className="hover:text-charcoal transition-colors"
                   >
                     {category.name}

@@ -15,12 +15,12 @@ export const sdk = new Medusa({
 export async function getRegion(countryCode: string = "gb") {
   try {
     const { regions } = await sdk.store.region.list();
-    
+
     // Find region by country code
     const region = regions?.find((r) =>
       r.countries?.some((c) => c.iso_2?.toLowerCase() === countryCode.toLowerCase())
     );
-    
+
     return region || regions?.[0];
   } catch (error) {
     console.error("Error fetching region:", error);
@@ -49,7 +49,7 @@ export async function getProductByHandle(handle: string, regionId?: string) {
       handle,
       region_id: regionId,
       // Include *variants.images to get variant-specific images for gallery switching
-      fields: "*variants.calculated_price,*variants.options,*variants.images,*images,*categories,*tags",
+      fields: "*variants.calculated_price,*variants.options,*variants.images,*variants.thumbnail,*images,*categories,*tags",
     });
     return products?.[0] || null;
   } catch (error) {
@@ -126,7 +126,7 @@ export async function getProductsByCollection(collectionId: string, regionId?: s
 
 // Cart Operations
 // Fields needed to get line item thumbnails and product info
-const CART_FIELDS = "+items,+items.variant,+items.product,+items.product.images,+items.thumbnail";
+const CART_FIELDS = "+items,+items.variant,+items.variant.images,+items.product,+items.product.images,+items.thumbnail";
 
 export async function createCart(regionId: string) {
   try {
@@ -215,14 +215,14 @@ export async function register(email: string, password: string, firstName: strin
       email,
       password,
     });
-    
+
     // Then create the customer
     const { customer } = await sdk.store.customer.create({
       email,
       first_name: firstName,
       last_name: lastName,
     });
-    
+
     return { token, customer };
   } catch (error) {
     console.error("Error registering:", error);
@@ -237,6 +237,98 @@ export async function getCustomer() {
   } catch (error) {
     console.error("Error fetching customer:", error);
     return null;
+  }
+}
+
+// Customer Orders
+export async function getCustomerOrders() {
+  try {
+    const { orders } = await sdk.store.order.list({
+      fields: "*items,*items.variant,*items.variant.product,*shipping_address",
+    });
+    return orders || [];
+  } catch (error) {
+    console.error("Error fetching customer orders:", error);
+    return [];
+  }
+}
+
+// Customer Addresses
+export async function getCustomerAddresses() {
+  try {
+    const { addresses } = await sdk.store.customer.listAddresses();
+    return addresses || [];
+  } catch (error) {
+    console.error("Error fetching customer addresses:", error);
+    return [];
+  }
+}
+
+export async function createCustomerAddress(addressData: {
+  first_name: string;
+  last_name: string;
+  address_1: string;
+  address_2?: string;
+  city: string;
+  postal_code: string;
+  country_code: string;
+  phone?: string;
+  is_default_shipping?: boolean;
+}) {
+  try {
+    const { address } = await sdk.store.customer.createAddress(addressData);
+    return address;
+  } catch (error) {
+    console.error("Error creating address:", error);
+    throw error;
+  }
+}
+
+export async function updateCustomerAddress(
+  addressId: string,
+  addressData: {
+    first_name?: string;
+    last_name?: string;
+    address_1?: string;
+    address_2?: string;
+    city?: string;
+    postal_code?: string;
+    country_code?: string;
+    phone?: string;
+    is_default_shipping?: boolean;
+  }
+) {
+  try {
+    const { address } = await sdk.store.customer.updateAddress(addressId, addressData);
+    return address;
+  } catch (error) {
+    console.error("Error updating address:", error);
+    throw error;
+  }
+}
+
+export async function deleteCustomerAddress(addressId: string) {
+  try {
+    await sdk.store.customer.deleteAddress(addressId);
+    return true;
+  } catch (error) {
+    console.error("Error deleting address:", error);
+    throw error;
+  }
+}
+
+// Update customer profile
+export async function updateCustomerProfile(data: {
+  first_name?: string;
+  last_name?: string;
+  phone?: string;
+}) {
+  try {
+    const { customer } = await sdk.store.customer.update(data);
+    return customer;
+  } catch (error) {
+    console.error("Error updating customer:", error);
+    throw error;
   }
 }
 
@@ -258,7 +350,7 @@ export async function searchProducts(query: string, regionId?: string) {
 // Format price helper
 export function formatPrice(amount: number | null | undefined, currencyCode: string = "GBP") {
   if (amount === null || amount === undefined) return "N/A";
-  
+
   return new Intl.NumberFormat("en-GB", {
     style: "currency",
     currency: currencyCode,

@@ -57,14 +57,14 @@ function LoadingSpinner() {
 }
 
 // Cart Item Component
-function CartItem({ 
-  item, 
+function CartItem({
+  item,
   currencyCode,
   onUpdateQuantity,
   onRemove,
   isUpdating,
   regionId
-}: { 
+}: {
   item: StoreCartLineItem;
   currencyCode: string;
   onUpdateQuantity: (quantity: number) => void;
@@ -75,7 +75,7 @@ function CartItem({
   const [imageError, setImageError] = useState(false);
   const [productImage, setProductImage] = useState<string | null>(null);
   const [imageLoading, setImageLoading] = useState(true);
-  
+
   /**
    * Image priority order:
    * 1. Cart item thumbnail (item.thumbnail)
@@ -91,9 +91,17 @@ function CartItem({
         setImageLoading(false);
         return;
       }
-      
+
       // Priority 2: Variant's product thumbnail or first image
       const variant = item.variant as any;
+
+      // Check for specific variant images first (Fix for SKUs showing wrong image)
+      if (variant?.images && variant.images.length > 0) {
+        setProductImage(variant.images[0].url);
+        setImageLoading(false);
+        return;
+      }
+
       if (variant?.product?.thumbnail) {
         setProductImage(variant.product.thumbnail);
         setImageLoading(false);
@@ -104,7 +112,7 @@ function CartItem({
         setImageLoading(false);
         return;
       }
-      
+
       // Priority 3: Fetch product to get main image
       const productId = item.product_id;
       if (productId) {
@@ -114,7 +122,7 @@ function CartItem({
           setImageLoading(false);
           return;
         }
-        
+
         try {
           const product = await getProductById(productId, regionId);
           if (product) {
@@ -131,15 +139,15 @@ function CartItem({
           console.error("Failed to fetch product image:", error);
         }
       }
-      
+
       // Priority 4: No image found, will use placeholder
       setProductImage(null);
       setImageLoading(false);
     }
-    
+
     resolveProductImage();
   }, [item.thumbnail, item.variant, item.product_id, regionId]);
-  
+
   // Determine final image source with error handling
   const getImageSrc = () => {
     // If image load failed, use fallback
@@ -157,18 +165,18 @@ function CartItem({
     // No image available, use fallback
     return FALLBACK_IMAGE;
   };
-  
+
   const imageSrc = getImageSrc();
-  
+
   // Handle image load error
   const handleImageError = () => {
     console.warn(`Image failed to load: ${imageSrc}`);
     setImageError(true);
   };
-  
+
   const productTitle = item.product_title || (item as any).product?.title || item.variant?.product?.title || "Product";
   const variantTitle = item.variant_title || item.variant?.title;
-  
+
   // Get the price
   const unitPrice = item.unit_price || 0;
   const lineTotal = item.total || unitPrice * item.quantity;
@@ -200,7 +208,7 @@ function CartItem({
               </p>
             )}
           </div>
-          
+
           {/* Remove Button - Desktop */}
           <button
             onClick={onRemove}
@@ -272,7 +280,7 @@ function EmptyCart() {
         Your cart is empty
       </h2>
       <p className="text-charcoal-light text-center max-w-md mb-8">
-        Looks like you haven&apos;t added any items to your cart yet. 
+        Looks like you haven&apos;t added any items to your cart yet.
         Explore our collection and find something you&apos;ll love.
       </p>
       <Link
@@ -296,14 +304,14 @@ function CartLoading() {
 }
 
 // Order Summary Component
-function OrderSummary({ 
-  subtotal, 
-  shipping, 
-  tax, 
-  total, 
+function OrderSummary({
+  subtotal,
+  shipping,
+  tax,
+  total,
   currencyCode,
   itemCount,
-  isLoading 
+  isLoading
 }: {
   subtotal: number;
   shipping: number | null;

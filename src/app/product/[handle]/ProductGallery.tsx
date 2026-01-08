@@ -24,15 +24,15 @@ interface ProductGalleryProps {
   discountPercentage?: number;
 }
 
-export default function ProductGallery({ 
-  images, 
+export default function ProductGallery({
+  images,
   title,
   thumbnail,
   selectedVariant,
   isBestSeller,
   isNew,
   isOnSale,
-  discountPercentage 
+  discountPercentage
 }: ProductGalleryProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [imageErrors, setImageErrors] = useState<Record<string, boolean>>({});
@@ -55,22 +55,40 @@ export default function ProductGallery({
    * 4. 最后：占位图
    */
   const displayImages = useMemo(() => {
-    // 优先级1：变体专属图片 (variant.images)
+    // 优先级0: 变体缩略图 (variant.thumbnail) - 能够确保在Admin中选定的缩略图优先展示
+    const variantThumbnail = (selectedVariant as any)?.thumbnail;
     const variantImages = (selectedVariant as any)?.images;
+
+    if (variantThumbnail) {
+      // 如果有缩略图，将其放在第一位
+      const images = [{ url: variantThumbnail }];
+
+      // 如果还有其他变体图片，添加进去（去重）
+      if (variantImages && Array.isArray(variantImages)) {
+        variantImages.forEach((img: any) => {
+          if (img.url !== variantThumbnail) {
+            images.push(img);
+          }
+        });
+      }
+      return images;
+    }
+
+    // 优先级1：变体专属图片 (variant.images)
     if (variantImages && Array.isArray(variantImages) && variantImages.length > 0) {
       return variantImages;
     }
-    
+
     // 优先级2：商品图片数组 (product.images)
     if (images && images.length > 0) {
       return images;
     }
-    
+
     // 优先级3：商品缩略图 (product.thumbnail)
     if (thumbnail) {
       return [{ url: thumbnail }];
     }
-    
+
     // 优先级4：占位图
     return [{ url: PLACEHOLDER_IMAGE }];
   }, [selectedVariant, images, thumbnail]);
@@ -113,9 +131,11 @@ export default function ProductGallery({
   return (
     <div className="space-y-4">
       {/* Main Image */}
-      <div 
+      <div
         className="relative aspect-square bg-cream rounded-lg overflow-hidden cursor-zoom-in"
-        onMouseEnter={() => setIsZoomed(true)}
+        onMouseEnter={() => {
+          if (window.innerWidth >= 1024) setIsZoomed(true);
+        }}
         onMouseLeave={() => setIsZoomed(false)}
         onMouseMove={handleMouseMove}
       >
@@ -145,9 +165,8 @@ export default function ProductGallery({
             alt={`${title}${selectedVariant ? ` - ${selectedVariant.title || 'Variant'}` : ''} - Image ${selectedIndex + 1}`}
             fill
             priority
-            className={`object-cover transition-transform duration-300 ${
-              isZoomed ? 'scale-150' : 'scale-100'
-            }`}
+            className={`object-cover transition-transform duration-300 ${isZoomed ? 'scale-150' : 'scale-100'
+              }`}
             style={isZoomed ? {
               transformOrigin: `${mousePosition.x}% ${mousePosition.y}%`
             } : undefined}
@@ -189,64 +208,66 @@ export default function ProductGallery({
       </div>
 
       {/* Thumbnail Grid */}
-      {displayImagesCount > 1 && (
-        <div className="grid grid-cols-4 gap-3">
-          {displayImages.slice(0, 4).map((image, idx) => (
-            <button
-              key={`thumb-${selectedVariant?.id || 'product'}-${idx}`}
-              onClick={() => setSelectedIndex(idx)}
-              className={`relative aspect-square bg-cream rounded-lg overflow-hidden transition-all ${
-                selectedIndex === idx 
-                  ? 'ring-2 ring-charcoal ring-offset-2' 
+      {
+        displayImagesCount > 1 && (
+          <div className="grid grid-cols-4 gap-3">
+            {displayImages.slice(0, 4).map((image, idx) => (
+              <button
+                key={`thumb-${selectedVariant?.id || 'product'}-${idx}`}
+                onClick={() => setSelectedIndex(idx)}
+                className={`relative aspect-square bg-cream rounded-lg overflow-hidden transition-all ${selectedIndex === idx
+                  ? 'ring-2 ring-charcoal ring-offset-2'
                   : 'hover:opacity-80'
-              }`}
-            >
-              <Image
-                src={getImageSrc(idx)}
-                alt={`${title} - Thumbnail ${idx + 1}`}
-                fill
-                className="object-cover"
-                sizes="120px"
-                onError={() => handleImageError(idx)}
-              />
-            </button>
-          ))}
-          {displayImagesCount > 4 && (
-            <button
-              onClick={() => setSelectedIndex(4)}
-              className="relative aspect-square bg-cream rounded-lg overflow-hidden hover:opacity-80 transition-opacity"
-            >
-              <Image
-                src={getImageSrc(4)}
-                alt={`${title} - More images`}
-                fill
-                className="object-cover"
-                sizes="120px"
-                onError={() => handleImageError(4)}
-              />
-              <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                <span className="text-white font-medium">+{displayImagesCount - 4}</span>
-              </div>
-            </button>
-          )}
-        </div>
-      )}
+                  }`}
+              >
+                <Image
+                  src={getImageSrc(idx)}
+                  alt={`${title} - Thumbnail ${idx + 1}`}
+                  fill
+                  className="object-cover"
+                  sizes="120px"
+                  onError={() => handleImageError(idx)}
+                />
+              </button>
+            ))}
+            {displayImagesCount > 4 && (
+              <button
+                onClick={() => setSelectedIndex(4)}
+                className="relative aspect-square bg-cream rounded-lg overflow-hidden hover:opacity-80 transition-opacity"
+              >
+                <Image
+                  src={getImageSrc(4)}
+                  alt={`${title} - More images`}
+                  fill
+                  className="object-cover"
+                  sizes="120px"
+                  onError={() => handleImageError(4)}
+                />
+                <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                  <span className="text-white font-medium">+{displayImagesCount - 4}</span>
+                </div>
+              </button>
+            )}
+          </div>
+        )
+      }
 
       {/* Mobile Dots Indicator */}
-      {displayImagesCount > 1 && (
-        <div className="flex justify-center gap-2 lg:hidden">
-          {displayImages.map((_, idx) => (
-            <button
-              key={`dot-${selectedVariant?.id || 'product'}-${idx}`}
-              onClick={() => setSelectedIndex(idx)}
-              className={`w-2 h-2 rounded-full transition-colors ${
-                selectedIndex === idx ? 'bg-charcoal' : 'bg-gray-300'
-              }`}
-              aria-label={`Go to image ${idx + 1}`}
-            />
-          ))}
-        </div>
-      )}
-    </div>
+      {
+        displayImagesCount > 1 && (
+          <div className="flex justify-center gap-2 lg:hidden">
+            {displayImages.map((_, idx) => (
+              <button
+                key={`dot-${selectedVariant?.id || 'product'}-${idx}`}
+                onClick={() => setSelectedIndex(idx)}
+                className={`w-2 h-2 rounded-full transition-colors ${selectedIndex === idx ? 'bg-charcoal' : 'bg-gray-300'
+                  }`}
+                aria-label={`Go to image ${idx + 1}`}
+              />
+            ))}
+          </div>
+        )
+      }
+    </div >
   );
 }

@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useCart } from "@/lib/providers";
 import { formatPrice } from "@/lib/medusa";
 import { StoreProduct, StoreProductVariant } from "@/lib/types";
@@ -89,7 +90,7 @@ export default function ProductActions({ product, onVariantChange }: ProductActi
   // Find matching variant based on selected options
   const selectedVariant = useMemo(() => {
     if (variants.length === 1) return variants[0];
-    
+
     return variants.find(variant => {
       if (!variant.options) return false;
       return variant.options.every(variantOption => {
@@ -177,7 +178,7 @@ export default function ProductActions({ product, onVariantChange }: ProductActi
           <div className="flex flex-wrap gap-2">
             {option.values?.map((value) => {
               const isSelected = selectedOptions[option.id] === value.value;
-              
+
               // Assume all variants are in stock since we can't query inventory
               // without sales_channel_id in the current API configuration
               const hasStock = true;
@@ -187,13 +188,12 @@ export default function ProductActions({ product, onVariantChange }: ProductActi
                   key={value.id}
                   onClick={() => handleOptionChange(option.id, value.value)}
                   disabled={!hasStock}
-                  className={`px-4 py-2.5 text-sm border rounded-md transition-all ${
-                    isSelected
-                      ? "bg-charcoal text-white border-charcoal"
-                      : hasStock
-                        ? "border-gray-200 text-charcoal hover:border-charcoal"
-                        : "border-gray-100 text-gray-300 cursor-not-allowed line-through"
-                  }`}
+                  className={`px-4 py-2.5 text-sm border rounded-md transition-all ${isSelected
+                    ? "bg-charcoal text-white border-charcoal"
+                    : hasStock
+                      ? "border-gray-200 text-charcoal hover:border-charcoal"
+                      : "border-gray-100 text-gray-300 cursor-not-allowed line-through"
+                    }`}
                 >
                   {value.value}
                 </button>
@@ -252,13 +252,12 @@ export default function ProductActions({ product, onVariantChange }: ProductActi
         <button
           onClick={handleAddToCart}
           disabled={isProcessing || !selectedVariant?.id || !isInStock}
-          className={`w-full py-4 rounded-full uppercase tracking-widest text-sm font-bold transition-all flex items-center justify-center gap-2 ${
-            justAdded 
-              ? "bg-sage text-white" 
-              : isInStock
-                ? "bg-terracotta text-white hover:bg-terracotta-dark disabled:opacity-50 disabled:cursor-not-allowed"
-                : "bg-gray-200 text-gray-500 cursor-not-allowed"
-          }`}
+          className={`w-full py-4 rounded-full uppercase tracking-widest text-sm font-bold transition-all flex items-center justify-center gap-2 ${justAdded
+            ? "bg-sage text-white"
+            : isInStock
+              ? "bg-terracotta text-white hover:bg-terracotta-dark disabled:opacity-50 disabled:cursor-not-allowed"
+              : "bg-gray-200 text-gray-500 cursor-not-allowed"
+            }`}
         >
           {justAdded ? (
             <>
@@ -284,11 +283,10 @@ export default function ProductActions({ product, onVariantChange }: ProductActi
         <button
           onClick={handleBuyNow}
           disabled={isProcessing || !selectedVariant?.id || !isInStock}
-          className={`w-full py-4 rounded-full uppercase tracking-widest text-sm font-bold transition-all flex items-center justify-center gap-2 ${
-            isInStock
-              ? "bg-charcoal text-white hover:bg-charcoal-light disabled:opacity-50 disabled:cursor-not-allowed"
-              : "bg-gray-200 text-gray-500 cursor-not-allowed"
-          }`}
+          className={`w-full py-4 rounded-full uppercase tracking-widest text-sm font-bold transition-all flex items-center justify-center gap-2 ${isInStock
+            ? "bg-charcoal text-white hover:bg-charcoal-light disabled:opacity-50 disabled:cursor-not-allowed"
+            : "bg-gray-200 text-gray-500 cursor-not-allowed"
+            }`}
         >
           {isBuyingNow ? (
             <>
@@ -308,12 +306,12 @@ export default function ProductActions({ product, onVariantChange }: ProductActi
 
       {/* View Cart Link */}
       {justAdded && (
-        <a 
-          href="/cart" 
+        <Link
+          href="/cart"
           className="block w-full text-center py-3 border border-charcoal text-charcoal rounded-full uppercase tracking-widest text-sm font-medium hover:bg-charcoal hover:text-white transition-colors"
         >
           View Cart
-        </a>
+        </Link>
       )}
     </div>
   );

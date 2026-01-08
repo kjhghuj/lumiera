@@ -115,6 +115,7 @@ Guidelines:
 `;
 
 export const NAV_LINKS = [
+  { name: "Home", path: "/" },
   { name: "Shop All", path: "/shop" },
   { name: "Story", path: "/about" },
   { name: "Journal", path: "/journal" },
